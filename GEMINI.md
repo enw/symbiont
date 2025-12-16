@@ -22,12 +22,18 @@ The project has pivoted to a **stateless architecture** that queries the Screenp
     *   **Goal:** Simplify the architecture to be stateless.
     *   **Task:** Refactor the codebase to remove polling/ingestion logic and use the `@screenpipe/js` SDK to query data directly from the Screenpipe service.
 
-2.  **Phase 2: Expand Agent Skills**
+2.  **Phase 2: Expand Agent Skills (Complete)**
     *   **Goal:** Broaden the agent's capabilities.
-    *   **Task:** Implement new functions in `agent.ts` that can answer more complex questions or perform actions. Examples:
-        *   "Summarize the text on my screen."
-        *   "What was the last website I visited in Chrome?"
-        *   "Find the document where I was writing about 'Project Symbiont'."
+    *   **Task:** Implement new functions in `agent.ts` that can answer more complex questions or perform actions.
+    *   **Completed:**
+        *   ✅ Implemented `getCurrentScreenContent()` - Gets current screen text and metadata
+        *   ✅ Implemented `summarizeScreenText()` - Summarizes text on screen
+        *   ✅ Implemented `searchDocuments()` - Search for content across Screenpipe history
+        *   ✅ Implemented `findDocumentsByTopic()` - Find documents by topic/keyword
+        *   ✅ Implemented `getRecentAppActivity()` - Get activity from specific apps
+        *   ✅ Implemented `getChromeHistory()` - Get Chrome browsing history
+        *   ✅ **MCP Server Integration** - Exposed all agent skills as MCP tools for Cursor/Claude integration
+        *   ✅ No UI needed - Dialog interface provided by MCP client (Cursor/Claude)
 
 3.  **Phase 3: Implement Complex Workflows**
     *   **Goal:** Enable the agent to perform multi-step tasks.

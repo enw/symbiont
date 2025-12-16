@@ -121,14 +121,25 @@ async function main() {
 main().catch(console.error);
 ```
 
+## MCP Server
+
+Project Symbiont is now available as an **MCP (Model Context Protocol) server**, allowing you to interact with your Screenpipe data directly through Cursor/Claude without building a custom UI.
+
+**Quick Setup:**
+1. Build the project: `pnpm run build`
+2. Configure Cursor to use the MCP server (see `MCP_SETUP.md` for details)
+3. Start asking questions like "What was the last website I visited?" or "Find documents about Project Symbiont"
+
+See `MCP_SETUP.md` for complete setup instructions and available tools.
+
 ## Development Plan
 
 The project's focus is on building out agent skills and workflows. See `GEMINI.md` for the full development plan.
 
 *   [x] **Phase 1: Architectural Pivot to Stateless Agent**
-*   [ ] **Phase 2: Expand Agent Skills** (e.g., summarizing text, finding information)
+*   [x] **Phase 2: Expand Agent Skills** - Added 8 new agent skills and MCP server integration
 *   [ ] **Phase 3: Implement Complex Workflows** (e.g., chaining skills together)
-*   [ ] **Phase 4: Add a User Interface** (CLI or Web)
+*   [ ] **Phase 4: Add a User Interface** (CLI or Web) - *Not needed with MCP integration*
 
 ## Contributing
 
