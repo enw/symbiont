@@ -16,24 +16,23 @@ This project will be developed using **TypeScript** and will run on the **Node.j
 
 ## Development Plan
 
-The project will be built incrementally, based on a series of foundational steps:
+The project has pivoted to a **stateless architecture** that queries the Screenpipe database on demand. Our development focus is now on building agent skills and workflows.
 
-1.  **Phase 1: Stream Ingestion:**
-    *   **Goal:** Establish a reliable connection to the Screenpipe data stream.
-    *   **Task:** Create a TypeScript client to connect to the Screenpipe endpoint and capture the raw, real-time event data.
+1.  **Phase 1: Architectural Pivot (Complete)**
+    *   **Goal:** Simplify the architecture to be stateless.
+    *   **Task:** Refactor the codebase to remove polling/ingestion logic and use the `@screenpipe/js` SDK to query data directly from the Screenpipe service.
 
-2.  **Phase 2: Event Parsing & Structuring:**
-    *   **Goal:** Convert the raw data stream into a clean, canonical format.
-    *   **Task:** Develop a parser that transforms raw Screenpipe data into structured `Event` objects (e.g., `{ timestamp, app, windowTitle, content, userAction }`).
+2.  **Phase 2: Expand Agent Skills**
+    *   **Goal:** Broaden the agent's capabilities.
+    *   **Task:** Implement new functions in `agent.ts` that can answer more complex questions or perform actions. Examples:
+        *   "Summarize the text on my screen."
+        *   "What was the last website I visited in Chrome?"
+        *   "Find the document where I was writing about 'Project Symbiont'."
 
-3.  **Phase 3: Chronological Storage:**
-    *   **Goal:** Store the structured events for historical recall.
-    *   **Task:** Integrate a database (e.g., Valkey, Redis) to store the event stream, allowing for time-based queries.
+3.  **Phase 3: Implement Complex Workflows**
+    *   **Goal:** Enable the agent to perform multi-step tasks.
+    *   **Task:** Develop a system for chaining agent skills together. For example, finding a piece of information and then using it to fill out a form.
 
-4.  **Phase 4: Semantic Memory (The "External Brain"):**
-    *   **Goal:** Make the user's history searchable by meaning, not just keywords.
-    *   **Task:** Implement a vector embedding pipeline. Textual content from events will be converted into vectors and stored in a vector database (e.g., FAISS, ChromaDB) for semantic search.
-
-5.  **Phase 5: Initial Agent Implementation:**
-    *   **Goal:** Build the first useful agent capability on top of the data platform.
-    *   **Task:** Create a simple query interface that allows the user to ask natural language questions about their recent computer activity (e.g., "What was I working on in VS Code an hour ago?").
+4.  **Phase 4: Add a User Interface**
+    *   **Goal:** Create a more interactive way to use the agent.
+    *   **Task:** Design and build a user interface, either as an interactive Command-Line Interface (CLI) or a simple web dashboard.

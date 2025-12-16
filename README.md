@@ -14,18 +14,20 @@ Project Symbiont is a proactive, personalized AI partner that lives within your 
 
 ## How It Works
 
-The Symbiont is built on a simple yet powerful architecture:
+The Symbiont operates as a **stateless agent**, treating the user's local Screenpipe database as its single source of truth.
 
-1.  **Ingestion:** A TypeScript client connects to the Screenpipe WebSocket stream to receive real-time data about your on-screen activity.
-2.  **Processing:** Raw data is parsed into a structured, canonical `Event` format.
-3.  **Storage & Indexing:** Events are stored for chronological recall and their content is indexed into a vector database for semantic search.
-4.  **Agent Layer:** An intelligent agent uses this rich, contextual data to understand your needs and take action.
+1.  **Core Engine:** The project is architected around an `agent.ts` file which contains the core skills and logic.
+2.  **Data Source:** It uses the official `@screenpipe/js` SDK to connect directly to the Screenpipe service.
+3.  **On-Demand Queries:** Instead of continuously ingesting and storing data, the agent queries Screenpipe's database on demand to get the specific information it needs to perform a task.
+4.  **Entry Point:** The `index.ts` file serves as the main entry point, responsible for calling agent functions to execute tasks.
+
+This stateless approach dramatically simplifies the architecture, allowing for rapid development of new agent capabilities.
 
 ## Getting Started
 
 ### Prerequisites
 
-*   [Node.js](https://nodejs.org/) (v18 or higher)
+*   [Node.js](https://nodejs.js.org/) (v18 or higher)
 *   [pnpm](https://pnpm.io/)
 *   A running instance of [Screenpipe](https://github.com/mediar-ai/screenpipe).
 
@@ -41,17 +43,9 @@ The Symbiont is built on a simple yet powerful architecture:
     pnpm install
     ```
 
-### Configuration
-
-Ensure the Screenpipe WebSocket URL is correctly configured in `src/index.ts`. The default is `ws://localhost:3030/`.
-
-```typescript
-const SCREENPIPE_URL = 'ws://localhost:3030/';
-```
-
 ### Running the Application
 
-To start the Symbiont client and begin capturing data:
+To run the agent and execute its current task:
 
 ```bash
 pnpm start
@@ -59,48 +53,85 @@ pnpm start
 
 ## Code Example
 
-This is the entry point for the client that connects to the Screenpipe stream.
+The Symbiont's logic is split between defining agent skills and executing them.
+
+**1. Defining a Skill (`src/agent.ts`)**
+
+This file contains the core functions of the agent. Each function is a "skill" that can be called upon to retrieve information or perform an action.
 
 ```typescript
-import WebSocket from 'ws';
+import { pipe, OCRContent } from '@screenpipe/js';
 
-const SCREENPIPE_URL = 'ws://localhost:3030/';
+/**
+ * Queries Screenpipe to find the name of the most recently used application.
+ * @returns The name of the application as a string, or null if no recent activity is found.
+ */
+export async function getMostRecentApp(): Promise<string | null> {
+  console.log("Querying Screenpipe for the most recent application...");
 
-console.log(`Attempting to connect to Screenpipe at ${SCREENPIPE_URL}`);
+  try {
+    const results = await pipe.queryScreenpipe({
+      contentType: "ocr",
+      limit: 1, // We only need the most recent event
+    });
 
-const ws = new WebSocket(SCREENPIPE_URL);
+    if (results && results.data.length > 0) {
+      const mostRecentItem = results.data[0];
+      
+      if (mostRecentItem.type === "OCR") {
+        const ocrItem = mostRecentItem.content as OCRContent;
+        const appName = ocrItem.appName;
+        console.log(`Found most recent app: ${appName}`);
+        return appName;
+      }
+    }
+    
+    console.log("No recent OCR events found.");
+    return null;
 
-ws.on('open', () => {
-  console.log('Successfully connected to Screenpipe data stream.');
-});
+  } catch (error) {
+    console.error("Failed to query Screenpipe:", error);
+    return null;
+  }
+}
+```
 
-ws.on('message', (data) => {
-  console.log('Received data packet:');
-  // Assuming the data is a string or buffer, let's print it.
-  // We will parse this properly in Phase 2.
-  console.log(data.toString());
-});
+**2. Executing a Skill (`src/index.ts`)**
 
-ws.on('error', (error) => {
-  console.error('WebSocket Error:', error);
-});
+This is the main entry point that calls the agent's skills.
 
-ws.on('close', (code, reason) => {
-  console.log(`Connection closed. Code: ${code}, Reason: ${reason.toString()}`);
-});
+```typescript
+import { getMostRecentApp } from './agent';
+
+console.log("Initializing Symbiont...");
+
+async function main() {
+  console.log("Attempting to determine the most recent application...");
+  
+  const appName = await getMostRecentApp();
+
+  if (appName) {
+    console.log("\n--- Result ---");
+    console.log(`The last application you were using was: ${appName}`);
+  } else {
+    console.log("\nCould not determine the most recent application.");
+  }
+}
+
+main().catch(console.error);
 ```
 
 ## Development Plan
 
-The project is being built incrementally. See `GEMINI.md` for the full development plan.
+The project's focus is on building out agent skills and workflows. See `GEMINI.md` for the full development plan.
 
-*   [x] **Phase 1: Stream Ingestion**
-*   [ ] **Phase 2: Event Parsing & Structuring**
-*   [ ] **Phase 3: Chronological Storage**
-*   [ ] **Phase 4: Semantic Memory**
-*   [ ] **Phase 5: Initial Agent Implementation**
+*   [x] **Phase 1: Architectural Pivot to Stateless Agent**
+*   [ ] **Phase 2: Expand Agent Skills** (e.g., summarizing text, finding information)
+*   [ ] **Phase 3: Implement Complex Workflows** (e.g., chaining skills together)
+*   [ ] **Phase 4: Add a User Interface** (CLI or Web)
 
 ## Contributing
+
 
 Contributions are welcome! Please feel free to open an issue or submit a pull request.
 
