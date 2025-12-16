@@ -16,6 +16,11 @@ import {
   findDocumentsByTopic,
   getRecentAppActivity,
   getChromeHistory,
+  createDocWithLastAppInfo,
+  navigateBrowser,
+  openApplication,
+  clickElement,
+  typeText,
 } from './agent.js';
 
 /**
@@ -38,7 +43,7 @@ function log(message: string, data?: any) {
 const server = new Server(
   {
     name: 'symbiont',
-    version: '1.0.0',
+    version: '1.1.0',
   },
   {
     capabilities: {
@@ -50,16 +55,18 @@ const server = new Server(
 // Server metadata for better discoverability
 const SERVER_INFO = {
   name: 'Symbiont',
-  version: '1.0.0',
-  description: 'A proactive AI partner that provides access to your Screenpipe data. Query your screen activity, search your digital history, and get insights about your app usage.',
-  dataSource: 'Screenpipe',
+  version: '1.1.0',
+  description: 'A proactive AI partner that provides comprehensive access to your digital activity via Screenpipe and browser/desktop automation via Terminator. Query your screen activity, search your document history, get insights about app usage, and automate browser interactions and desktop applications.',
+  dataSource: 'Screenpipe (for activity queries) + Terminator.js (for browser/desktop automation)',
   capabilities: [
-    'Query recent app usage',
-    'Search document history',
-    'Get current screen content',
-    'Retrieve Chrome browsing history',
-    'Find documents by topic',
+    'Screen Activity Queries: Get most recent app, current screen content, app activity history',
+    'Document Search: Search across all Screenpipe history, find documents by topic, filter by app',
+    'Browser History: Retrieve Chrome browsing history with timestamps and URLs',
+    'Browser Automation (Terminator): Navigate to URLs, click elements, type text, fill forms',
+    'Desktop Automation (Terminator): Open applications, interact with UI elements',
+    'Workflow Automation: Chain multiple skills together (e.g., create Google Docs with activity summaries)',
   ],
+  toolsAvailable: 13,
 };
 
 // Define available tools
@@ -179,6 +186,79 @@ const tools: Tool[] = [
           default: 50,
         },
       },
+    },
+  },
+  {
+    name: 'create_doc_with_last_app_info',
+    description: 'Browser Automation Workflow (uses Terminator): Automates browser interactions to create a new Google Doc and populate it with activity information. This tool uses Terminator.js to: 1) Automatically open Chrome and navigate to docs.new, 2) Find and interact with UI elements (title field, editor), 3) Set the document title, 4) Type content into the document. The workflow chains multiple skills: finds the most recent app used, finds information about the last document accessed, then uses Terminator browser automation to create and populate a Google Doc with this information. Useful when you need to automate browser tasks or create documents programmatically.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'navigate_browser',
+    description: 'Browser Automation (Terminator): Navigates to a URL in a browser. Opens or uses an existing browser window and navigates to the specified URL. Use this when you need to open a website or navigate to a specific page programmatically.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: {
+          type: 'string',
+          description: 'The URL to navigate to (e.g., "https://docs.new", "https://github.com")',
+        },
+        browser: {
+          type: 'string',
+          description: 'Browser name (default: "Chrome"). Options: "Chrome", "Safari", "Firefox", etc.',
+          default: 'Chrome',
+        },
+      },
+      required: ['url'],
+    },
+  },
+  {
+    name: 'open_application',
+    description: 'Desktop Automation (Terminator): Opens a desktop application by name. Use this to launch applications like Calculator, Notepad, or any installed app on the system.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        appName: {
+          type: 'string',
+          description: 'Name of the application to open (e.g., "calc", "notepad", "Safari", "TextEdit")',
+        },
+      },
+      required: ['appName'],
+    },
+  },
+  {
+    name: 'click_element',
+    description: 'UI Automation (Terminator): Clicks on a UI element using a locator selector. Use this to interact with buttons, links, or any clickable element on the screen. Selectors can use patterns like "name:Button", "role:Button", or "window:Calculator".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        selector: {
+          type: 'string',
+          description: 'Locator selector to find the element (e.g., "name:Submit", "role:Button", "window:Calculator")',
+        },
+      },
+      required: ['selector'],
+    },
+  },
+  {
+    name: 'type_text',
+    description: 'UI Automation (Terminator): Types text into a UI element. Use this to fill forms, input fields, or any text-editable element. The element is located using a selector pattern.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        selector: {
+          type: 'string',
+          description: 'Locator selector for the element (e.g., "name:Edit", "role:Text", "window:Notepad")',
+        },
+        text: {
+          type: 'string',
+          description: 'The text to type into the element',
+        },
+      },
+      required: ['selector', 'text'],
     },
   },
 ];
@@ -352,6 +432,170 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             },
           ],
         };
+      }
+
+      case 'create_doc_with_last_app_info': {
+        log('🚀 Starting Phase 3 workflow: Create doc with last app info...');
+        const docUrl = await createDocWithLastAppInfo();
+        if (docUrl) {
+          log(`✅ Workflow completed. Document created: ${docUrl}`);
+          return {
+            content: [
+              {
+                type: 'text',
+                text: `Workflow completed successfully!\n\nDocument URL: ${docUrl}\n\nThe browser window will remain open so you can view the created document.`,
+              },
+            ],
+          };
+        } else {
+          log('❌ Workflow failed');
+          return {
+            content: [
+              {
+                type: 'text',
+                text: 'Workflow failed. Check the logs for details.',
+              },
+            ],
+            isError: true,
+          };
+        }
+      }
+
+      case 'navigate_browser': {
+        const url = args?.url as string;
+        const browser = (args?.browser as string) || 'Chrome';
+
+        if (!url) {
+          throw new Error('url is required');
+        }
+
+        log(`🌐 Navigating browser to: ${url}`, { browser });
+        const result = await navigateBrowser(url, browser);
+        if (result) {
+          log(`✅ Navigation successful`);
+          return {
+            content: [
+              {
+                type: 'text',
+                text: result,
+              },
+            ],
+          };
+        } else {
+          log('❌ Navigation failed');
+          return {
+            content: [
+              {
+                type: 'text',
+                text: `Failed to navigate to ${url}. Check the logs for details.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+      }
+
+      case 'open_application': {
+        const appName = args?.appName as string;
+
+        if (!appName) {
+          throw new Error('appName is required');
+        }
+
+        log(`🚀 Opening application: ${appName}`);
+        const result = await openApplication(appName);
+        if (result) {
+          log(`✅ Application opened successfully`);
+          return {
+            content: [
+              {
+                type: 'text',
+                text: result,
+              },
+            ],
+          };
+        } else {
+          log('❌ Failed to open application');
+          return {
+            content: [
+              {
+                type: 'text',
+                text: `Failed to open ${appName}. Check the logs for details.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+      }
+
+      case 'click_element': {
+        const selector = args?.selector as string;
+
+        if (!selector) {
+          throw new Error('selector is required');
+        }
+
+        log(`🖱️  Clicking element: ${selector}`);
+        const result = await clickElement(selector);
+        if (result) {
+          log(`✅ Element clicked successfully`);
+          return {
+            content: [
+              {
+                type: 'text',
+                text: result,
+              },
+            ],
+          };
+        } else {
+          log('❌ Failed to click element');
+          return {
+            content: [
+              {
+                type: 'text',
+                text: `Failed to click ${selector}. Check the logs for details.`,
+              },
+            ],
+            isError: true,
+          };
+        }
+      }
+
+      case 'type_text': {
+        const selector = args?.selector as string;
+        const text = args?.text as string;
+
+        if (!selector) {
+          throw new Error('selector is required');
+        }
+        if (!text) {
+          throw new Error('text is required');
+        }
+
+        log(`⌨️  Typing text into: ${selector}`, { textLength: text.length });
+        const result = await typeText(selector, text);
+        if (result) {
+          log(`✅ Text typed successfully`);
+          return {
+            content: [
+              {
+                type: 'text',
+                text: result,
+              },
+            ],
+          };
+        } else {
+          log('❌ Failed to type text');
+          return {
+            content: [
+              {
+                type: 'text',
+                text: `Failed to type text into ${selector}. Check the logs for details.`,
+              },
+            ],
+            isError: true,
+          };
+        }
       }
 
       default:

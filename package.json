@@ -19,8 +19,9 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@screenpipe/js": "^1.0.21",
     "@modelcontextprotocol/sdk": "^1.0.4",
+    "@screenpipe/js": "^1.0.21",
+    "terminator.js": "^0.20.5",
     "ws": "^8.18.3"
   }
 }
